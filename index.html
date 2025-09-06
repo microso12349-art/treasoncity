@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Social Media</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
+    .container { max-width: 600px; margin: 20px auto; padding: 20px; background: #fff; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+    h2 { text-align: center; }
+    input, select, button, textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 5px; border: 1px solid #ccc; }
+    button { background: #007bff; color: white; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    .feed, .stories, .messages { margin-top: 20px; }
+    .post, .story, .message { background: #fafafa; border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 5px; }
+    .follow-btn { background: #28a745; }
+    .follow-btn:hover { background: #1e7e34; }
+    .nav { display: flex; justify-content: space-between; margin-bottom: 15px; }
+    .nav button { width: auto; margin: 0 3px; }
+    .story-bar { display: flex; overflow-x: auto; gap: 10px; margin-bottom: 10px; }
+    .story { flex: 0 0 auto; width: 100px; height: 150px; display: flex; align-items: center; justify-content: center; background: #eee; border-radius: 10px; cursor: pointer; }
+    .chat-box { height: 200px; overflow-y: auto; border: 1px solid #ccc; padding: 5px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <!-- Login -->
+  <div class="container" id="auth-container">
+    <h2>Login</h2>
+    <input type="text" id="login-username" placeholder="Username" />
+    <input type="password" id="login-password" placeholder="Password" />
+    <button onclick="login()">Login</button>
+    <p>Don't have an account? <a href="#" onclick="showSignup()">Sign Up</a></p>
+  </div>
+
+  <!-- Signup -->
+  <div class="container" id="signup-container" style="display:none;">
+    <h2>Sign Up</h2>
+    <input type="text" id="signup-username" placeholder="Username" />
+    <input type="password" id="signup-password" placeholder="Password" />
+    <select id="signup-class">
+      <option value="">Select Class</option>
+      <option value="Class A">Class A</option>
+      <option value="Class B">Class B</option>
+      <option value="Class C">Class C</option>
+    </select>
+    <button onclick="signup()">Sign Up</button>
+    <p>Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+  </div>
+
+  <!-- Feed -->
+  <div class="container" id="feed-container" style="display:none;">
+    <div class="nav">
+      <div>
+        <button onclick="showFeed()">Feed</button>
+        <button onclick="showStories()">Stories</button>
+        <button onclick="showMessages()">Messages</button>
+      </div>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <h2 id="welcome"></h2>
+    <textarea id="new-post" placeholder="What's on your mind?" style="width:100%; height:60px;"></textarea>
+    <button onclick="addPost()">Post</button>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <!-- Stories -->
+  <div class="container" id="stories-container" style="display:none;">
+    <div class="nav">
+      <div>
+        <button onclick="showFeed()">Feed</button>
+        <button onclick="showStories()">Stories</button>
+        <button onclick="showMessages()">Messages</button>
+      </div>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <h2>Stories</h2>
+    <div class="story-bar" id="story-bar"></div>
+    <textarea id="new-story" placeholder="Share a story..." style="width:100%; height:60px;"></textarea>
+    <button onclick="addStory()">Add Story</button>
+  </div>
+
+  <!-- Messages -->
+  <div class="container" id="messages-container" style="display:none;">
+    <div class="nav">
+      <div>
+        <button onclick="showFeed()">Feed</button>
+        <button onclick="showStories()">Stories</button>
+        <button onclick="showMessages()">Messages</button>
+      </div>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <h2>Messages</h2>
+    <select id="chat-user"></select>
+    <div class="chat-box" id="chat-box"></div>
+    <input type="text" id="chat-input" placeholder="Type a message..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <!-- Owner -->
+  <div class="container" id="owner-container" style="display:none;">
+    <div class="nav">
+      <button onclick="logout()">Logout</button>
+    </div>
+    <h2>Owner Dashboard</h2>
+    <ul id="user-list"></ul>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let posts = JSON.parse(localStorage.getItem('posts')) || [];
+    let users = JSON.parse(localStorage.getItem('users')) || [];
+    let stories = JSON.parse(localStorage.getItem('stories')) || [];
+    let messages = JSON.parse(localStorage.getItem('messages')) || [];
+
+    function showSignup(){
+      document.getElementById('auth-container').style.display='none';
+      document.getElementById('signup-container').style.display='block';
+    }
+    function showLogin(){
+      document.getElementById('signup-container').style.display='none';
+      document.getElementById('auth-container').style.display='block';
+    }
+
+    function signup(){
+      const username=document.getElementById('signup-username').value.trim();
+      const password=document.getElementById('signup-password').value.trim();
+      const userClass=document.getElementById('signup-class').value;
+      if(!username||!password||!userClass){ alert('Please fill in all fields'); return; }
+      if(users.find(u=>u.username===username)){ alert('Username already exists'); return; }
+      users.push({username,password,class:userClass,following:[]});
+      localStorage.setItem('users',JSON.stringify(users));
+      alert('Sign up successful! Please log in.');
+      showLogin();
+    }
+
+    function login(){
+      const username=document.getElementById('login-username').value.trim();
+      const password=document.getElementById('login-password').value.trim();
+      if(username==='owner'&&password==='Jqkjqk39'){
+        currentUser={username:'owner'};
+        showOwner(); return;
+      }
+      const user=users.find(u=>u.username===username&&u.password===password);
+      if(!user){ alert('Invalid username or password'); return; }
+      currentUser=user;
+      showFeed();
+    }
+
+    function logout(){
+      currentUser=null;
+      hideAll();
+      showLogin();
+    }
+
+    function showFeed(){ hideAll(); document.getElementById('feed-container').style.display='block'; document.getElementById('welcome').innerText='Welcome, '+currentUser.username+" ("+(currentUser.class||'')+")"; renderPosts(); }
+    function showStories(){ hideAll(); document.getElementById('stories-container').style.display='block'; renderStories(); }
+    function showMessages(){ hideAll(); document.getElementById('messages-container').style.display='block'; loadChatUsers(); }
+    function showOwner(){ hideAll(); document.getElementById('owner-container').style.display='block'; let list=document.getElementById('user-list'); list.innerHTML=''; users.forEach(u=>{ let li=document.createElement('li'); li.innerText=u.username+" - "+u.class; list.appendChild(li); }); }
+
+    function hideAll(){
+      document.getElementById('auth-container').style.display='none';
+      document.getElementById('signup-container').style.display='none';
+      document.getElementById('feed-container').style.display='none';
+      document.getElementById('stories-container').style.display='none';
+      document.getElementById('messages-container').style.display='none';
+      document.getElementById('owner-container').style.display='none';
+    }
+
+    // Feed
+    function addPost(){ const text=document.getElementById('new-post').value; if(!text) return; posts.unshift({author:currentUser.username,text}); localStorage.setItem('posts',JSON.stringify(posts)); document.getElementById('new-post').value=''; renderPosts(); }
+    function renderPosts(){ let feed=document.getElementById('feed'); feed.innerHTML=''; posts.forEach(p=>{ let div=document.createElement('div'); div.className='post'; div.innerHTML='<b>'+p.author+'</b>: '+p.text; if(p.author!==currentUser.username){ let btn=document.createElement('button'); btn.innerText=currentUser.following&&currentUser.following.includes(p.author)?'Unfollow':'Follow'; btn.className='follow-btn'; btn.onclick=function(){ toggleFollow(p.author); }; div.appendChild(document.createElement('br')); div.appendChild(btn); } feed.appendChild(div); }); }
+    function toggleFollow(user){ if(!currentUser.following) currentUser.following=[]; if(currentUser.following.includes(user)){ currentUser.following=currentUser.following.filter(u=>u!==user); } else { currentUser.following.push(user); } users=users.map(u=>u.username===currentUser.username?currentUser:u); localStorage.setItem('users',JSON.stringify(users)); renderPosts(); }
+
+    // Stories
+    function addStory(){ const text=document.getElementById('new-story').value; if(!text) return; stories.unshift({author:currentUser.username,content:text,time:Date.now()}); localStorage.setItem('stories',JSON.stringify(stories)); document.getElementById('new-story').value=''; renderStories(); }
+    function renderStories(){ let bar=document.getElementById('story-bar'); bar.innerHTML=''; stories.forEach(s=>{ let div=document.createElement('div'); div.className='story'; div.innerText=s.author; div.onclick=function(){ alert(s.author+'\'s Story: '+s.content); }; bar.appendChild(div); }); }
+
+    // Messages
+    function loadChatUsers(){ let sel=document.getElementById('chat-user'); sel.innerHTML=''; let mutuals=users.filter(u=>u.username!==currentUser.username && currentUser.following&&currentUser.following.includes(u.username) && u.following&&u.following.includes(currentUser.username)); mutuals.forEach(u=>{ let opt=document.createElement('option'); opt.value=u.username; opt.innerText=u.username; sel.appendChild(opt); }); renderMessages(); }
+    function sendMessage(){ const receiver=document.getElementById('chat-user').value; const text=document.getElementById('chat-input').value; if(!receiver||!text) return; messages.push({sender:currentUser.username,receiver,text,time:Date.now()}); localStorage.setItem('messages',JSON.stringify(messages)); document.getElementById('chat-input').value=''; renderMessages(); }
+    function renderMessages(){ const receiver=document.getElementById('chat-user').value; let box=document.getElementById('chat-box'); box.innerHTML=''; messages.filter(m=>(m.sender===currentUser.username&&m.receiver===receiver)||(m.receiver===currentUser.username&&m.sender===receiver)).forEach(m=>{ let div=document.createElement('div'); div.className='message'; div.innerText=m.sender+": "+m.text; box.appendChild(div); }); }
+    document.getElementById('chat-user').addEventListener('change',renderMessages);
+  </script>
+</body>
+</html>
